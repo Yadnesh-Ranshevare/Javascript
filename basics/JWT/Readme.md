@@ -140,6 +140,7 @@ output:
 ```bash
 this is what your token is made of { id: 'tu4f22324023', iat: 1797069922 }
 ```
+Here, `iat` stands for **Issued At** that represents the time when the token was generated.
 
 
 [Go To Top](#content)
