@@ -140,7 +140,29 @@ output:
 ```bash
 this is what your token is made of { id: 'tu4f22324023', iat: 1797069922 }
 ```
-Here, `iat` stands for **Issued At** that represents the time when the token was generated.
+Here, `iat` stands for **Issued At** that represents the timestamp (in Unix seconds) when the token was generated.
+
+Convert iat into a readable date
+```js
+const issuedAt = new Date(1797069922 * 1000);
+
+console.log(issuedAt);
+```
+Why multiply by 1000?
+- JWT timestamps use seconds.
+- JavaScript Date expects milliseconds.
+
+Other important JWT claims:
+
+| Claim | Meaning                   |
+| ----- | ------------------------- |
+| `iat` | Issued At                 |
+| `exp` | Expiration Time           |
+| `nbf` | Not Before                |
+| `iss` | Issuer                    |
+| `sub` | Subject (usually user ID) |
+| `aud` | Audience                  |
+| `jti` | Unique JWT ID             |
 
 
 [Go To Top](#content)
