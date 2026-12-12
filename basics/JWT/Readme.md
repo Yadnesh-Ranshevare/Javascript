@@ -180,7 +180,7 @@ Header.Payload.Signature
 
     Important: JWT payload is encoded, NOT encrypted. Anyone possessing the token can decode and read its payload. Never store passwords or sensitive information inside it.
 ### JWT token is encoded not encrypted
-JWT does not encrypt the Header and Payload. It Base64URL encodes them and then generates a cryptographic signature using a secret key.
+JWT does not encrypt the Header and Payload. It Base64URL encodes and then generates a cryptographic signature using a secret key.
 
 Suppose we have the following Header:
 ```json
@@ -225,7 +225,7 @@ payload:
 const signature = hash(base64UrlEncode(header) + "." + base64UrlEncode(payload), secretKey)
 ```
 here:
-- `hash()` is a cryptographic hash function, HMAC-SHA256 in this case (mention inside the header).
+- `hash()` is a cryptographic hash function, HMAC-SHA256 in our case (mention inside the header).
 - `base64UrlEncode(header)` is the Base64URL encoded header.
 - `base64UrlEncode(payload)` is the Base64URL encoded payload.
 - `secretKey` is the secret key used to sign the token.
