@@ -5,7 +5,7 @@
 4. [Connecting to mongoDb](./basics/mongodbConnectivity/index.js)
 5. [Server Side Rendering / EJS](./basics/serverSideRendering/index.js)
 6. [bcrypt](./basics/bcrypt/index.js)
-7. [Json Web Token](./basics/JWT/index.js)
+7. [Json Web Token](./basics/JWT/Readme.md)
 8. [File Uploading](./basics/fileUploading/index.js)
 9. [nodemailer](./basics/nodemailer/Readms.md)
 10. [Twilio](./basics/Twilio/index.js)

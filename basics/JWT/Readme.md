@@ -3,6 +3,7 @@
 2. [Coding Implementation](#coding-implementation)
 3. [Structure of JWT Token](#structure-of-jwt-token)
 4. [How Does JWT Provide Data Integrity?](#how-does-jwt-provide-data-integrity)
+5. [Access Token VS Refresh Token](#access-token-vs-refresh-token)
 
 ---
 
@@ -16,10 +17,13 @@ JWT (JSON Web Token) is a compact, URL-safe token used to securely transmit info
 
 In simple terms, JWT allows a server to identify a user without asking them to log in with their password on every request.
 
-
+> JWT is a token format, not an authentication architecture.
 
 ### How JWT works
 Consider a login system in a MERN application.
+
+<img src="./img/jwt-flow.png" style="width:500px"/>
+
 1. **User Login:** Client sends email and password to the server.
 2. **Backend Server:** Verifies credentials using the database.
 3. **JWT Generated:** Server signs a token using a secret key.
@@ -161,11 +165,11 @@ Header.Payload.Signature
     Contains user-related information (called claims).
     ```json
     {
-    "userId": "12345",
-    "email": "user@gmail.com",
-    "role": "admin",
-    "iat": 1760000000,
-    "exp": 1760003600
+      "userId": "12345",
+      "email": "user@gmail.com",
+      "role": "admin",
+      "iat": 1760000000,
+      "exp": 1760003600
     }
     ```
 3. **Signature**
@@ -309,6 +313,126 @@ SHA256: 2cf24dba...
 The outputs are completely different.
 
 However, SHA-256 alone is not enough. HMAC combines the hash function with a secret key, making it difficult to forge a valid signature.
+
+[Go To Top](#content)
+
+---
+# Access Token VS Refresh Token
+In JWT authentication, Access Token and Refresh Token are two different tokens used to authenticate users while maintaining security.
+
+The main difference is:
+- **Access Token:** Used to access protected APIs.
+- **Refresh Token:** Used to generate a new access token when the old one expires.
+
+### 1. Access Token
+An access token is a short-lived JWT issued by the server after successful login.
+
+Purpose: To authorize users to access protected resources.  
+
+Example:
+- User logs in successfully.
+- Server generates an access token.
+- Frontend sends it with every protected API request.
+- Backend verifies the token and allows or rejects the request.
+
+Typical expiration: 5–15 minutes (depends on the application).
+
+### 2. Refresh Token
+A refresh token is a longer-lived token used to obtain a new access token without requiring the user to log in again.
+
+Purpose: Maintain the user's login session even after the access token expires.
+
+Example:
+- Access token expires after 15 minutes.
+- Frontend sends the refresh token to /api/auth/refresh.
+- Backend validates the refresh token.
+- Backend generates and returns a new access token.
+- User continues using the application without logging in again.
+
+Typical expiration: 7–30 days (depends on the application).
+
+<img src="./img/refresh-access-token.png" style="width:500px"/>
+
+### Difference between Access Token and Refresh Token
+
+| Feature                   | Access Token                          | Refresh Token                           |
+| ------------------------- | ------------------------------------- | --------------------------------------- |
+| Purpose                   | Access APIs                           | Generate new access tokens              |
+| Lifetime                  | Short                                 | Long                                    |
+| Frequency of use          | Every protected request               | When access expires                     |
+| Storage                   | Memory (recommended)                  | HttpOnly Secure Cookie (web apps) or Database       |
+| Sent to                   | Protected APIs                        | Refresh endpoint                        |
+| Security impact if stolen | Attacker can access APIs until expiry | Attacker may maintain access for longer |
+
+### Stateful + stateless nature
+JWT authentication is generally called stateless authentication, but the refresh-token mechanism can introduce statefulness.
+
+
+**1. Stateful Authentication:**
+
+- In stateful authentication, the server maintains user session information after login.
+- When a user logs in, the server creates and stores a session and sends a unique Session ID to the client.
+- The client sends this Session ID with every request, and the server uses it to identify the user.
+- Example: Session-based authentication.
+
+**2. Stateless Authentication:**
+
+- In stateless authentication, the server does not maintain session information for each user.
+- After login, the server generates a signed authentication token and sends it to the client.
+- The client sends this token with every request, and the server verifies it to authenticate the user.
+- Example: JWT-based authentication.
+
+**Key Difference:** Stateful authentication depends on server-side session storage, whereas stateless authentication relies on verifying client-provided tokens without maintaining individual session records on the server.
+
+Let's look at a typical JWT architecture.
+
+| Operation                               | Stateless or Stateful?     |
+| --------------------------------------- | -------------------------- |
+| Generate access token                   | Stateless                  |
+| Verify access token                     | Stateless                  |
+| Access protected API                    | Stateless                  |
+| Generate refresh token                  | Can be stateless           |
+| Validate refresh token against database | Stateful                   |
+| Revoke refresh token                    | Requires server-side state |
+
+A refresh token itself does not automatically make authentication stateful. It depends on how you implement refresh-token management.
+
+### Two ways to implement refresh tokens
+**Approach A: Completely stateless refresh flow**
+- Server generates an access token and refresh token.
+- Both are JWTs.
+- Server doesn't store either token in a database.
+- When access token expires, client sends refresh token.
+- Server verifies its signature and expiration.
+- Server generates a new access token.
+The server maintains no session or token records.
+
+Problem: How do you revoke a refresh token before its expiration?
+
+Suppose someone steals your refresh token. Even if the user logs out, the stolen token remains valid until it expires unless you introduce additional server-side checks.
+
+**Approach B: Stateful refresh-token management (commonly recommended)**
+
+This approach combines stateless access tokens with stateful refresh-token management.
+
+When the user logs in:
+1. Generate access token (15 minutes).
+2. Generate refresh token (7 days).
+3. Store a hash of the refresh token in the database.
+4. Send tokens to the client.
+
+When the access token expires:
+1. Client sends refresh token.
+2. Server verifies its JWT signature and expiration.
+3. Server checks whether its hash exists in the database and is not revoked.
+4. Server generates a new access token.
+5. Optionally rotates the refresh token and updates the database.
+
+This is called a hybrid approach because:
+- Access-token authentication is stateless.
+- Refresh-token management is stateful.
+
+#### One distinction worth remembering: JWT is a token format, not an authentication architecture. You can build both stateful and stateless authentication systems using JWT.
 
 [Go To Top](#content)
 
