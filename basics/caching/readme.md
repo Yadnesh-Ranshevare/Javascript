@@ -3,6 +3,7 @@
 2. [Cache Hit VS Cache Miss](#cache-hit-vs-cache-miss)
 3. [Memory (RAM) vs Disk Storage](#memory-ram-vs-disk-storage)
 4. [CPU Cache](#cpu-cache)
+5. [Cache Locality](#cache-locality)
 
 --- 
 # Introduction
@@ -545,6 +546,156 @@ There are two important principles:
 
 
 **The key takeaway:** CPU cache reduces the time the processor spends waiting for data. A higher cache hit rate generally means better memory-access performance, although actual CPU performance also depends on many other factors.
+
+
+[Go To Top](#content)
+
+---
+# Cache Locality
+Cache locality is the tendency of a program to access data that is stored close to recently accessed data, either in time or in memory.
+
+In simple terms, if your CPU accesses some data, there's a high probability that it will need the same data or nearby data again soon. Cache locality allows the CPU to keep that data in its fast cache memory instead of repeatedly fetching it from RAM.
+
+Better cache locality means:
+- More cache hits.
+- Fewer RAM accesses.
+- Faster program execution.
+- Better CPU performance.
+
+There are two main types of cache locality.
+
+### 1. Temporal Locality
+- If you access data once, you are likely to access the same data again soon.
+- Example:
+    ```js
+    int count = 0;
+
+    for (int i = 0; i < 1000; i++) {
+        count++;
+    }
+    ```
+    - Here, `count` is accessed repeatedly.
+    - Instead of fetching count from RAM every time, the CPU can keep it in cache.
+### 2. Spatial Locality
+- If you access one memory location, you are likely to access nearby memory locations soon.
+- Example:
+    ```js
+    int arr[100];
+
+    for (int i = 0; i < 100; i++) {
+        console.log(arr[i]);
+    }
+    ```
+    - Array elements are stored in contiguous memory locations.
+    - When the CPU fetches `arr[0]`, it typically fetches a whole cache line containing nearby elements too.
+    - So accessing `arr[1]`, `arr[2]`, etc. is likely to be faster.
+
+### Temporal vs Spatial Locality
+Feature| 	Temporal Locality |	Spatial Locality
+--- | --- | ---
+Meaning| 	Reuse same data |	Access nearby data
+Focus  |    Time |	Memory address
+Example| 	Repeatedly accessing a variable |	Iterating through an array
+Benefit| 	Avoids repeated memory fetches |	Fetches nearby data together
+
+
+### **Why does Cache Locality Matter?**
+
+Cache locality improves program performance by reducing the time the CPU spends fetching data from RAM.
+
+- More cache hits.
+- Fewer RAM accesses.
+- Faster program execution.
+
+**A Practical Example: Row-major vs Column-major Access**
+
+In a 2D array, elements can be accessed row by row or column by column.
+
+Consider this TypeScript example:
+
+```typescript
+const SIZE = 4000;
+// Contiguous memory allocation (1D array)
+const arr = new Float64Array(SIZE * SIZE);
+
+// Initialize array
+for (let i = 0; i < arr.length; i++) {
+    arr[i] = 1;
+}
+
+// Row-wise access
+function rowWise(): number {
+    let sum = 0;
+
+    for (let i = 0; i < SIZE; i++) {
+        for (let j = 0; j < SIZE; j++) {
+            // Convert 2D position (row, column) into a 1D index.
+            // Formula: index = (row * numberOfColumns) + column
+            sum += arr[i * SIZE + j];
+        }
+    }
+
+    return sum;
+}
+
+// Column-wise access
+function columnWise(): number {
+    let sum = 0;
+
+    for (let j = 0; j < SIZE; j++) {
+        for (let i = 0; i < SIZE; i++) {
+            // Convert 2D position (row, column) into a 1D index.
+            // Formula: index = (row * numberOfColumns) + column
+            sum += arr[i * SIZE + j];
+        }
+    }
+
+    return sum;
+}
+
+// Benchmark
+rowWise();
+columnWise();
+
+console.time("Row-wise access");
+rowWise();
+console.timeEnd("Row-wise access");
+
+console.time("Column-wise access");
+columnWise();
+console.timeEnd("Column-wise access");
+```
+
+**Output:**
+
+```plaintext
+[24.73ms] Row-wise access
+[122.37ms] Column-wise access
+```
+
+*Note: Execution times may vary depending on the CPU, JavaScript runtime, and system conditions.*
+
+### **Why is there a difference?**
+
+JavaScript TypedArrays store their elements in a contiguous underlying buffer (1D array). In our example, we access this buffer using row-major indexing.
+
+**1. Row-wise access:**
+
+- Accesses consecutive memory locations.
+- Takes better advantage of spatial locality.
+- Results in fewer cache misses.
+
+**2. Column-wise access:**
+
+- Jumps between distant memory locations.
+- Makes less efficient use of cache lines.
+- Can result in more cache misses.
+
+**Conclusion:**
+
+Row-wise access took approximately 24.73 ms, whereas column-wise access took 122.37 ms in this experiment.
+
+This demonstrates how better cache locality can significantly improve program execution speed.
 
 
 [Go To Top](#content)
