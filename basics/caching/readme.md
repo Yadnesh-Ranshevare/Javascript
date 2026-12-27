@@ -1,7 +1,10 @@
 # Content
 1. [Introduction](#introduction)
+2. [Cache Hit VS Cache Miss](#cache-hit-vs-cache-miss)
+3. [Memory (RAM) vs Disk Storage](#memory-ram-vs-disk-storage)
+4. [CPU Cache](#cpu-cache)
 
----
+--- 
 # Introduction
 
 Caching is the process of temporarily storing frequently accessed data so that it can be retrieved faster in the future instead of repeatedly fetching or computing it.
@@ -108,6 +111,85 @@ If caching eliminates 90% of unnecessary API requests, you can significantly red
 [Go To Top](#content)
 
 ---
+
+# Cache Hit VS Cache Miss
+
+**Cache Hit vs Cache Miss** are two fundamental concepts in caching systems. They describe whether the data requested by an application is already available in the cache or needs to be fetched from its original source.
+
+### Cache Hit (Fast)
+
+A **Cache Hit** occurs when the requested data is already present in the cache.
+
+Instead of fetching the data from the original source (database, server, disk, etc.), the system directly retrieves it from the cache.
+
+**Example:**
+
+Imagine you're building a MERN application.
+
+1. A user requests their profile.
+2. Your backend checks Redis for the profile.
+3. Redis already contains the profile.
+4. Redis returns the data immediately.
+
+### Cache Miss (Slow)
+
+
+A **Cache Miss** occurs when the requested data is NOT present in the cache.
+
+The system must fetch the data from its original source and may store it in the cache for future requests.
+
+**Example:**
+
+1. A user requests their profile.
+2. Your backend checks Redis.
+3. Redis doesn't contain the profile.
+4. Backend fetches the profile from MongoDB.
+5. Backend stores the result in Redis.
+6. Backend returns the data to the user.
+
+## **3. Cache Hit vs Cache Miss**
+
+| Parameter         | Cache Hit          | Cache Miss                  |
+| ----------------- | ------------------ | --------------------------- |
+| Data availability | Available in cache | Not available               |
+| Data retrieval    | From cache         | From original source        |
+| Response time     | Usually faster     | Usually slower              |
+| Database load     | Lower              | Higher                      |
+| Cache operation   | Read               | Fetch and potentially write |
+
+### Cache Hit Ratio
+
+One important metric used to evaluate caching performance is the **Cache Hit Ratio**.
+
+It tells us what percentage of total cache requests were successfully served from the cache.
+
+Formula:
+
+$$Hit\ Ratio = \frac{Cache\ Hits}{Total\ Cache\ Requests}\times100$$
+
+Where:
+
+$$Total\ Requests = Hits + Misses$$
+
+**Example:**
+
+Suppose your application receives 1,000 cache requests:
+
+- Cache Hits = 800
+- Cache Misses = 200
+
+$$Hit\ Ratio = \frac{800}{1000}\times100 = 80\% $$
+
+
+
+**One important thing to understand:** A cache hit doesn't necessarily mean the data is up-to-date. Cached data can become stale if the original database changes and the cache isn't invalidated or refreshed.
+
+That's why real caching systems also need **TTL (Time To Live), cache invalidation, and cache eviction policies**.
+
+[Go To Top](#content)
+
+---
+
 # Memory (RAM) vs Disk Storage
 
 RAM and disk storage are both used to store data, but their primary purposes are different.
@@ -132,7 +214,7 @@ Think of RAM as your working desk and disk storage as your cupboard. Your desk h
 
 ## How Are They Used in Applications?
 
-In typical applications, databases and caches use storage differently.
+In typical applications, caches store frequently accessed data in volatile main memory (RAM) for faster retrieval, whereas databases persist data on secondary storage (disk) for long-term storage and reliability.
 
 - **Database:** Primarily stores data persistently on disk (SSD/HDD) so that information is retained even after a system shutdown.
 - **Cache:** Primarily stores frequently accessed data in RAM to make data retrieval faster.
@@ -263,6 +345,140 @@ RAM and disk storage serve different purposes:
 - **Disk:** Provides large-capacity, persistent storage.
 - **Database:** Manages and stores persistent application data.
 - **Cache:** Reduces repeated data retrieval and computation by keeping frequently accessed results readily available.
+
+
+[Go To Top](#content)
+
+---
+# CPU Cache
+
+**CPU Cache** is a small, extremely fast memory located inside or very close to the CPU. It stores frequently or recently used data and instructions so that the CPU doesn't have to repeatedly fetch them from RAM.
+
+Think of it as a temporary storage area between the CPU and RAM.
+
+### Why do we need CPU Cache?
+
+The CPU can process data much faster than RAM can supply it.
+
+Consider these approximate access times:
+Converted everything to **nanoseconds (ns)**:
+
+| Memory       | Approximate access time |
+| ------------ | ----------------------- |
+| CPU Register | \~0.3 ns                |
+| L1 Cache     | \~1 ns                  |
+| L2 Cache     | \~3–5 ns                |
+| L3 Cache     | \~10–20 ns              |
+| RAM          | \~50–100 ns             |
+| SSD          | \~50,000–500,000 ns     |
+
+
+>The exact values vary by processor and hardware.
+
+
+Without CPU cache, the CPU would frequently sit idle waiting for data from RAM.
+
+### Three levels of CPU Cache
+
+Modern CPUs generally have three cache levels.
+
+**L1 Cache**
+
+- Smallest and fastest cache.
+- Usually around 32–128 KB per CPU core, depending on architecture.
+- Often divided into instruction cache and data cache.
+
+**L2 Cache**
+
+- Larger than L1 but slower.
+- Often hundreds of KB to several MB per core.
+- Stores data that doesn't fit in L1.
+
+**L3 Cache**
+
+- Usually much larger than L1 and L2.
+- Slower than both.
+- Often shared between multiple CPU cores.
+
+### How does CPU Cache Hit vs Cache Miss work?
+
+Let's say your CPU needs to access a variable stored in memory.
+
+```
+CPU Requests Data
+       |
+       v
+ Check L1 Cache
+       |
+       v
+   Cache Hit?
+    /     \
+  Yes      No
+   |        |
+   v        v
+Return    Check L2 Cache
+ Data        |
+             v
+         Cache Hit?
+          /     \
+        Yes      No
+         |        |
+         v        v
+       Return   Check L3 Cache
+        Data       |
+                   v
+               Cache Hit?
+                /     \
+              Yes      No
+               |        |
+               v        v
+             Return  Fetch Data
+              Data   from RAM
+                        |
+                        v
+                  Load into Cache
+                        |
+                        v
+                   Return Data
+                        |
+                        v
+                CPU Continues Execution
+```
+
+
+A miss in L1 doesn't necessarily mean a RAM access. The data might be available in L2 or L3.
+
+### How does CPU Cache actually help?
+
+Consider this simple C program:
+
+```c
+int arr[1000];
+
+int sum = 0;
+
+for (int i = 0; i < 1000; i++) {
+    sum += arr[i];
+}
+```
+
+The CPU accesses array elements sequentially.
+
+When it fetches `arr[0]`, it typically brings a whole cache line (often 64 bytes) into the cache.
+
+That cache line may also contain `arr[1]`, `arr[2]`, etc.
+
+So, when the CPU accesses those next elements, it can often find them already in cache.
+
+This is an example of **spatial locality**.
+
+There are two important principles:
+
+- **Temporal locality:** Recently accessed data is likely to be accessed again.
+- **Spatial locality:** Data near recently accessed data is likely to be accessed soon.
+
+
+**The key takeaway:** CPU cache reduces the time the processor spends waiting for data. A higher cache hit rate generally means better memory-access performance, although actual CPU performance also depends on many other factors.
 
 
 [Go To Top](#content)
